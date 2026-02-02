@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Examen de Tema 3 de Sociales 5º</title>
+    <!-- Tailwind CSS para diseño responsivo -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Librerías para generación de PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&display=swap');
+        
+        body { font-family: 'Nunito', sans-serif; background-color: #f0f9ff; }
+        .fade-in { animation: fadeIn 0.5s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .option-card { transition: all 0.2s; cursor: pointer; }
+        .option-card:hover { transform: translateY(-2px); box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+        .selected-option { background-color: #3b82f6 !important; color: white !important; border-color: #2563eb !important; }
+        
+        /* Estilos Modal Feedback */
+        .modal {
+            display: none; 
+            position: fixed; 
+            z-index: 50; 
+            left: 0; top: 0; 
+            width: 100%; height: 100%; 
+            background-color: rgba(0,0,0,0.5);
+            align-items: center; justify-content: center;
+        }
+        .modal-content {
+            background-color: white;
+            padding: 2rem;
+            border-radius: 1rem;
+            max-width: 90%;
+            width: 500px;
+            text-align: center;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-blue-600 text-white p-4 shadow-lg sticky top-0 z-40">
+        <div class="container mx-auto flex justify-between items-center">
+            <div>
+                <h1 class="text-xl md:text-2xl font-bold">Examen de Tema 3 de Sociales 5º</h1>
+                <p class="text-xs text-blue-200">Región de Murcia - Geografía e Instituciones</p>
+            </div>
+            <span class="text-sm bg-blue-800 px-3 py-1 rounded-full hidden md:inline-block">30 Preguntas</span>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow container mx-auto p-4 flex items-center justify-center">
+        
+        <!-- PANTALLA 1: REGISTRO -->
+        <div id="login-screen" class="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md fade-in">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6 text-center">Datos del Alumno</h2>
+            <form id="login-form" class="space-y-4">
+                <div>
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Nombre</label>
+                    <input type="text" id="nombre" required class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Ej: María">
+                </div>
+                <div>
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Primer Apellido</label>
+                    <input type="text" id="apellido" required class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Ej: García">
+                </div>
+                <div>
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Correo Electrónico</label>
+                    <input type="email" id="email" required class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="alumno@colegio.es">
+                </div>
+                
+                <div class="bg-blue-50 p-4 rounded-lg text-sm text-blue-800 border border-blue-200 mt-4">
+                    <p class="font-bold mb-1">Contenido del Examen:</p>
+                    <ul class="list-disc ml-4 space-y-1">
+                        <li>15 Preguntas de Geografía (Comunidades y Capitales).</li>
+                        <li>15 Preguntas de Instituciones y Organizaciones (Gobierno, UE, ONU, etc).</li>
+                    </ul>
+                </div>
+
+                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg transition duration-300 mt-4">
+                    Comenzar Examen
+                </button>
+            </form>
+        </div>
+
+        <!-- PANTALLA 2: QUIZ -->
+        <div id="quiz-screen" class="hidden w-full max-w-5xl fade-in pb-20">
+            <div class="bg-white rounded-2xl shadow-xl overflow-hidden">
+                <!-- Barra de progreso -->
+                <div class="bg-gray-200 h-2 w-full">
+                    <div id="progress-bar" class="bg-green-500 h-2 transition-all duration-300" style="width: 0%"></div>
+                </div>
+
+                <div class="p-6 md:p-8">
+                    <div class="flex justify-between text-gray-500 text-sm mb-4">
+                        <span id="question-counter" class="font-bold text-blue-600">Pregunta 1 de 30</span>
+                        <span id="timer">Tiempo: 00:00</span>
+                    </div>
+
+                    <div class="flex flex-col md:flex-row gap-8">
+                        <!-- Columna Visual (Mapa/Imagen) -->
+                        <div class="w-full md:w-5/12 flex flex-col">
+                             <div class="w-full aspect-video bg-gray-100 rounded-lg overflow-hidden border border-gray-200 flex items-center justify-center relative group shadow-inner">
+                                <img id="question-image" src="" alt="Apoyo Visual" class="object-contain w-full h-full p-2 transition-transform duration-500 hover:scale-105" onerror="this.src='https://placehold.co/600x400?text=Imagen+No+Disponible'">
+                                <div class="absolute bottom-0 left-0 bg-black bg-opacity-60 text-white text-[10px] p-1 w-full text-center">
+                                    Imagen bajo licencia CC BY-SA
+                                </div>
+                            </div>
+                            <p class="text-xs text-gray-500 mt-2 text-center italic">Observa la imagen para responder</p>
+                        </div>
+
+                        <!-- Columna Pregunta -->
+                        <div class="w-full md:w-7/12 flex flex-col justify-center">
+                            <div class="mb-6">
+                                <span id="question-type-badge" class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800 mb-2">Tipo Test</span>
+                                <h3 id="question-text" class="text-xl md:text-2xl font-bold text-gray-800 leading-snug">
+                                    <!-- Pregunta JS -->
+                                </h3>
+                            </div>
+
+                            <!-- Opciones -->
+                            <div id="options-container" class="space-y-3">
+                                <!-- Opciones JS -->
+                            </div>
+
+                            <!-- Input Respuesta Corta -->
+                            <div id="short-answer-container" class="hidden mt-2">
+                                <input type="text" id="short-answer-input" class="w-full px-4 py-4 border-2 border-gray-300 rounded-lg text-lg focus:outline-none focus:border-blue-500 shadow-sm" placeholder="Escribe tu respuesta aquí...">
+                                <p class="text-xs text-gray-500 mt-2 ml-1">⚠️ Cuidado con la ortografía.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-gray-50 px-6 py-4 flex justify-end sticky bottom-0 border-t">
+                    <button id="next-btn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-8 rounded-lg transition duration-300 shadow-lg transform hover:-translate-y-0.5">
+                        Siguiente Pregunta
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- PANTALLA 3: RESULTADOS -->
+        <div id="result-screen" class="hidden w-full max-w-2xl fade-in text-center pb-10">
+            <div class="bg-white p-8 rounded-2xl shadow-xl">
+                <div class="mb-6">
+                    <div id="score-circle" class="w-32 h-32 rounded-full flex items-center justify-center mx-auto mb-4 border-4 transition-all duration-1000">
+                        <span id="final-score" class="text-3xl font-bold">0/30</span>
+                    </div>
+                    <h2 class="text-2xl font-bold text-gray-800">¡Has terminado el Tema 3!</h2>
+                    <p class="text-gray-600 mt-2 text-lg" id="student-name-display"></p>
+                </div>
+                
+                <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-6 text-left text-sm text-yellow-800">
+                    <p class="font-bold">Instrucciones para enviar al profesor:</p>
+                    <ol class="list-decimal ml-5 mt-1 space-y-1">
+                        <li>Pulsa el botón <strong>ROJO</strong> para descargar el PDF con tus notas.</li>
+                        <li>Pulsa el botón <strong>VERDE</strong>. Se abrirá tu correo.</li>
+                        <li><strong>IMPORTANTE:</strong> Debes adjuntar manualmente el archivo PDF que acabas de descargar al correo antes de enviarlo.</li>
+                    </ol>
+                </div>
+                
+                <div class="flex flex-col gap-3 justify-center max-w-md mx-auto">
+                    <button id="download-pdf-btn" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-4 px-6 rounded-lg transition flex items-center justify-center gap-3 shadow-md">
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                        1. Descargar Informe (PDF)
+                    </button>
+                    
+                    <button id="email-btn" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-4 px-6 rounded-lg transition flex items-center justify-center gap-3 shadow-md opacity-50 cursor-not-allowed" disabled>
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
+                        2. Enviar a victormanuel.guerrero
+                    </button>
+                    
+                    <button onclick="location.reload()" class="w-full bg-gray-100 hover:bg-gray-200 text-gray-600 font-bold py-3 px-6 rounded-lg transition mt-4">
+                        Volver al Inicio
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Modal Feedback -->
+    <div id="feedback-modal" class="modal">
+        <div class="modal-content animate-bounce-in">
+            <div id="feedback-icon" class="mb-4 text-5xl">❌</div>
+            <h3 id="feedback-title" class="text-2xl font-bold mb-2">¡Vaya!</h3>
+            <p id="feedback-text" class="text-gray-600 mb-6 text-lg">La respuesta correcta era: ...</p>
+            <button id="close-modal-btn" class="bg-blue-600 text-white px-8 py-3 rounded-lg hover:bg-blue-700 font-bold shadow-lg transition transform hover:scale-105">
+                Continuar
+            </button>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-gray-400 text-center p-4 text-xs mt-auto">
+        <p xmlns:cc="http://creativecommons.org/ns#" >Aplicación educativa bajo <a href="http://creativecommons.org/licenses/by-sa/4.0/" target="_blank" class="underline hover:text-white">Licencia Creative Commons Atribución-CompartirIgual 4.0</a>.</p>
+    </footer>
+
+    <script>
+        // --- BANCO DE PREGUNTAS ---
+        // Se necesitan al menos 15 de cada tipo para asegurar la aleatoriedad completa solicitada.
+        
+        // GRUPO 1: GEOGRAFÍA (Mapas, Comunidades, Capitales)
+        const geoQuestions = [
+            { t: 'short', q: '¿Cuál es la capital de la Región de Murcia?', a: 'Murcia', img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Mapa+Murcia' },
+            { t: 'test', q: 'Identifica la capital de España.', o: ['Madrid', 'Barcelona', 'Sevilla', 'Valencia'], a: 'Madrid', img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Mapa+España+Central' },
+            { t: 'multiple', q: 'Selecciona las provincias que limitan con la Región de Murcia.', o: ['Albacete', 'Alicante', 'Almería', 'Badajoz'], a: 'Albacete, Alicante, Almería', cIdx: [0,1,2], img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Provincias+Limitrofes' },
+            { t: 'boolean', q: 'La Región de Murcia es una comunidad uniprovincial.', o: ['Verdadero', 'Falso'], a: 'Verdadero', img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Mapa+Politico+Murcia' },
+            { t: 'short', q: '¿Cuál es la capital de Andalucía?', a: 'Sevilla', img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Mapa+Andalucia' },
+            { t: 'test', q: 'Santiago de Compostela es la capital de...', o: ['Galicia', 'Asturias', 'Cantabria', 'León'], a: 'Galicia', img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Mapa+Noroeste' },
+            { t: 'test', q: '¿Cuál es la capital de Aragón?', o: ['Zaragoza', 'Huesca', 'Teruel', 'Soria'], a: 'Zaragoza', img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Mapa+Aragon' },
+            { t: 'boolean', q: 'Valencia es la capital de la Comunidad Valenciana.', o: ['Verdadero', 'Falso'], a: 'Verdadero', img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Mapa+Levante' },
+            { t: 'short', q: 'Capital de las Islas Baleares.', a: 'Palma', img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Mapa+Baleares' },
+            { t: 'multiple', q: '¿Cuáles son las dos capitales de Canarias?', o: ['Santa Cruz de Tenerife', 'Las Palmas de Gran Canaria', 'Lanzarote', 'Fuerteventura'], a: 'Santa Cruz de Tenerife, Las Palmas de Gran Canaria', cIdx: [0,1], img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Mapa+Canarias' },
+            { t: 'test', q: '¿Qué ciudad es la capital de Extremadura?', o: ['Mérida', 'Badajoz', 'Cáceres', 'Plasencia'], a: 'Mérida', img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Mapa+Extremadura' },
+            { t: 'short', q: 'Capital del Principado de Asturias.', a: 'Oviedo', img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Mapa+Asturias' },
+            { t: 'boolean', q: 'Santander es la capital de Cantabria.', o: ['Verdadero', 'Falso'], a: 'Verdadero', img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Mapa+Cantabria' },
+            { t: 'test', q: 'La capital de Castilla-La Mancha es...', o: ['Toledo', 'Albacete', 'Cuenca', 'Ciudad Real'], a: 'Toledo', img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Mapa+Castilla+La+Mancha' },
+            { t: 'short', q: 'Capital de la Comunidad Foral de Navarra.', a: 'Pamplona', img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Mapa+Navarra' },
+            { t: 'test', q: '¿Dónde está la sede del gobierno del País Vasco?', o: ['Vitoria', 'Bilbao', 'San Sebastián', 'Barakaldo'], a: 'Vitoria', img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Mapa+Pais+Vasco' },
+            { t: 'boolean', q: 'Logroño es la capital de La Rioja.', o: ['Verdadero', 'Falso'], a: 'Verdadero', img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Mapa+Rioja' },
+            { t: 'short', q: '¿Cuál es la sede de las Cortes de Castilla y León?', a: 'Valladolid', img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Mapa+Castilla+Leon' },
+            { t: 'test', q: '¿Qué ciudad es la capital de Cataluña?', o: ['Barcelona', 'Tarragona', 'Girona', 'Lleida'], a: 'Barcelona', img: 'https://placehold.co/600x400/e2e8f0/1e40af?text=Mapa+Cataluña' }
+        ];
+
+        // GRUPO 2: INSTITUCIONES Y ORGANIZACIONES (Apoyo visual de conceptos)
+        const civicsQuestions = [
+            { t: 'test', q: '¿Quién es el Jefe del Estado español?', o: ['El Rey', 'El Presidente', 'El Juez', 'El Alcalde'], a: 'El Rey', img: 'https://placehold.co/600x400/fef3c7/b45309?text=Corona+Real' },
+            { t: 'multiple', q: '¿Qué cámaras forman las Cortes Generales (Poder Legislativo)?', o: ['Congreso de los Diputados', 'Senado', 'Ayuntamiento', 'Tribunal'], a: 'Congreso de los Diputados, Senado', cIdx: [0,1], img: 'https://placehold.co/600x400/fef3c7/b45309?text=Edificio+Cortes' },
+            { t: 'short', q: '¿Qué documento es la ley más importante de España (1978)?', a: 'Constitución', img: 'https://placehold.co/600x400/fef3c7/b45309?text=Libro+Constitucion' },
+            { t: 'test', q: 'El Poder Ejecutivo (gobernar) lo ejerce...', o: ['El Gobierno', 'Los Jueces', 'El Rey', 'La Policía'], a: 'El Gobierno', img: 'https://placehold.co/600x400/fef3c7/b45309?text=Palacio+de+la+Moncloa' },
+            { t: 'boolean', q: 'Los ministros son elegidos directamente por los ciudadanos.', o: ['Verdadero', 'Falso'], a: 'Falso', img: 'https://placehold.co/600x400/fef3c7/b45309?text=Consejo+de+Ministros' },
+            { t: 'test', q: '¿Quién dirige la política interior y exterior de España?', o: ['El Presidente del Gobierno', 'El Rey', 'El Ejército', 'Los Jueces'], a: 'El Presidente del Gobierno', img: 'https://placehold.co/600x400/fef3c7/b45309?text=Presidente' },
+            { t: 'short', q: 'Siglas de la Organización de las Naciones Unidas.', a: 'ONU', img: 'https://placehold.co/600x400/fef3c7/b45309?text=Logo+Mundo+Azul' },
+            { t: 'test', q: '¿Cuál es el objetivo principal de la OTAN?', o: ['Defensa militar', 'Deportes', 'Cultura', 'Turismo'], a: 'Defensa militar', img: 'https://placehold.co/600x400/fef3c7/b45309?text=Escudo+OTAN' },
+            { t: 'boolean', q: 'España es miembro de la Unión Europea.', o: ['Verdadero', 'Falso'], a: 'Verdadero', img: 'https://placehold.co/600x400/003399/ffcc00?text=Bandera+Europea' },
+            { t: 'short', q: 'Nombre de la moneda común de la Unión Europea.', a: 'Euro', img: 'https://placehold.co/600x400/fef3c7/b45309?text=Moneda+€' },
+            { t: 'test', q: 'El Tribunal Supremo pertenece al poder...', o: ['Judicial', 'Legislativo', 'Ejecutivo', 'Real'], a: 'Judicial', img: 'https://placehold.co/600x400/fef3c7/b45309?text=Mazo+Juez' },
+            { t: 'test', q: 'Organización de países desarrollados para el progreso económico (Club de países ricos).', o: ['OCDE', 'FIFA', 'UNESCO', 'Cruz Roja'], a: 'OCDE', img: 'https://placehold.co/600x400/fef3c7/b45309?text=Economia+Mundial' },
+            { t: 'boolean', q: 'El Tribunal Constitucional controla que las leyes respeten la Constitución.', o: ['Verdadero', 'Falso'], a: 'Verdadero', img: 'https://placehold.co/600x400/fef3c7/b45309?text=Balanza+Justicia' },
+            { t: 'multiple', q: 'Son funciones del Estado:', o: ['Hacer leyes', 'Gobernar', 'Juzgar', 'Vender coches'], a: 'Hacer leyes, Gobernar, Juzgar', cIdx: [0,1,2], img: 'https://placehold.co/600x400/fef3c7/b45309?text=Tres+Poderes' },
+            { t: 'short', q: 'Ciudad donde tiene su sede principal la Comisión Europea.', a: 'Bruselas', img: 'https://placehold.co/600x400/fef3c7/b45309?text=Mapa+Belgica' },
+            { t: 'test', q: '¿Cuántas estrellas tiene la bandera de la UE?', o: ['12', '15', '27', '50'], a: '12', img: 'https://placehold.co/600x400/003399/ffcc00?text=Estrellas+UE' },
+            { t: 'boolean', q: 'La función legislativa consiste en aprobar las leyes.', o: ['Verdadero', 'Falso'], a: 'Verdadero', img: 'https://placehold.co/600x400/fef3c7/b45309?text=Votacion+Leyes' }
+        ];
+
+        // --- ESTADO APP ---
+        let userData = { nombre: '', apellido: '', email: '' };
+        let examQuestions = [];
+        let currentIdx = 0;
+        let userAnswers = [];
+        let timerInterval;
+        let secondsElapsed = 0;
+
+        // --- REFERENCIAS DOM ---
+        const els = {
+            loginScreen: document.getElementById('login-screen'),
+            quizScreen: document.getElementById('quiz-screen'),
+            resultScreen: document.getElementById('result-screen'),
+            loginForm: document.getElementById('login-form'),
+            qImg: document.getElementById('question-image'),
+            qText: document.getElementById('question-text'),
+            options: document.getElementById('options-container'),
+            shortCont: document.getElementById('short-answer-container'),
+            shortInput: document.getElementById('short-answer-input'),
+            nextBtn: document.getElementById('next-btn'),
+            modal: document.getElementById('feedback-modal'),
+            modalText: document.getElementById('feedback-text'),
+            modalClose: document.getElementById('close-modal-btn'),
+            dlBtn: document.getElementById('download-pdf-btn'),
+            emailBtn: document.getElementById('email-btn')
+        };
+
+        // --- INICIO ---
+        els.loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            userData.nombre = document.getElementById('nombre').value;
+            userData.apellido = document.getElementById('apellido').value;
+            userData.email = document.getElementById('email').value;
+            startExam();
+        });
+
+        // Utilidad Shuffle
+        const shuffle = (arr) => arr.sort(() => 0.5 - Math.random());
+
+        function startExam() {
+            // Seleccionar 15 de cada grupo
+            const qGeo = shuffle([...geoQuestions]).slice(0, 15);
+            const qCiv = shuffle([...civicsQuestions]).slice(0, 15);
+            
+            // Unir y mezclar el total de 30
+            examQuestions = shuffle([...qGeo, ...qCiv]);
+            
+            currentIdx = 0;
+            userAnswers = [];
+            secondsElapsed = 0;
+
+            els.loginScreen.classList.add('hidden');
+            els.quizScreen.classList.remove('hidden');
+
+            startTimer();
+            loadQuestion();
+        }
+
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                secondsElapsed++;
+                const m = Math.floor(secondsElapsed / 60).toString().padStart(2, '0');
+                const s = (secondsElapsed % 60).toString().padStart(2, '0');
+                document.getElementById('timer').innerText = `Tiempo: ${m}:${s}`;
+            }, 1000);
+        }
+
+        function loadQuestion() {
+            const q = examQuestions[currentIdx];
+            
+            // Header Info
+            document.getElementById('question-counter').innerText = `Pregunta ${currentIdx + 1} de 30`;
+            
+            // Badge Tipo
+            const types = { 'short': 'Respuesta Corta', 'test': 'Test', 'multiple': 'Selección Múltiple', 'boolean': 'Verdadero o Falso' };
+            document.getElementById('question-type-badge').innerText = types[q.t];
+
+            // Contenido
+            els.qText.innerText = q.q;
+            els.qImg.src = q.img;
+            
+            // Reset UI
+            els.options.innerHTML = '';
+            els.shortInput.value = '';
+            els.nextBtn.disabled = true;
+            els.nextBtn.classList.add('opacity-50', 'cursor-not-allowed');
+
+            // Render Inputs
+            if (q.t === 'short') {
+                els.options.classList.add('hidden');
+                els.shortCont.classList.remove('hidden');
+                els.shortInput.focus();
+                els.shortInput.oninput = () => toggleNext(els.shortInput.value.trim().length > 0);
+            } else {
+                els.shortCont.classList.add('hidden');
+                els.options.classList.remove('hidden');
+
+                // Opciones mezcladas (menos si es boolean)
+                let displayOpts = q.t === 'boolean' ? q.o : shuffle([...q.o]);
+
+                displayOpts.forEach(opt => {
+                    const div = document.createElement('div');
+                    div.className = 'option-card w-full bg-white border-2 border-gray-200 p-4 rounded-lg flex items-center gap-3 hover:border-blue-400 text-gray-700 font-medium';
+                    div.innerHTML = `<div class="w-5 h-5 rounded-full border-2 border-gray-300 flex-shrink-0 check-circle flex items-center justify-center"></div><span>${opt}</span>`;
+                    
+                    div.onclick = () => handleOptionClick(div, q.t);
+                    els.options.appendChild(div);
+                });
+            }
+
+            // Progreso
+            document.getElementById('progress-bar').style.width = `${((currentIdx) / 30) * 100}%`;
+        }
+
+        function handleOptionClick(div, type) {
+            if (type === 'multiple') {
+                div.classList.toggle('selected-option');
+                // Update checkbox UI simulation
+                const circle = div.querySelector('.check-circle');
+                if(div.classList.contains('selected-option')){
+                    circle.style.backgroundColor = 'white';
+                    circle.style.borderColor = 'white';
+                    circle.innerHTML = '✓';
+                } else {
+                    circle.style.backgroundColor = 'transparent';
+                    circle.style.borderColor = '#d1d5db';
+                    circle.innerHTML = '';
+                }
+                toggleNext(document.querySelectorAll('.selected-option').length > 0);
+            } else {
+                // Single select
+                document.querySelectorAll('.option-card').forEach(el => {
+                    el.classList.remove('selected-option');
+                    const c = el.querySelector('.check-circle');
+                    c.style.backgroundColor = 'transparent';
+                    c.style.borderColor = '#d1d5db';
+                    c.innerHTML = '';
+                });
+                
+                div.classList.add('selected-option');
+                const circle = div.querySelector('.check-circle');
+                circle.style.backgroundColor = 'white';
+                circle.style.borderColor = 'white';
+                circle.innerHTML = '●';
+                
+                toggleNext(true);
+            }
+        }
+
+        function toggleNext(enabled) {
+            if (enabled) {
+                els.nextBtn.disabled = false;
+                els.nextBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            } else {
+                els.nextBtn.disabled = true;
+                els.nextBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            }
+        }
+
+        // --- CORRECCIÓN ---
+        els.nextBtn.onclick = () => {
+            const q = examQuestions[currentIdx];
+            let given = '', correct = false;
+
+            if (q.t === 'short') {
+                given = els.shortInput.value.trim();
+                correct = normalize(given) === normalize(q.a);
+            } else if (q.t === 'multiple') {
+                const sel = Array.from(document.querySelectorAll('.selected-option')).map(e => e.innerText);
+                given = sel.join(', ');
+                
+                // Lógica multiple: deben estar todas las keywords correctas
+                const targetArr = q.a.split(', ').map(normalize);
+                const givenArr = sel.map(normalize);
+                correct = (targetArr.length === givenArr.length) && targetArr.every(v => givenArr.includes(v));
+            } else {
+                const sel = document.querySelector('.selected-option');
+                given = sel ? sel.innerText : '';
+                correct = normalize(given) === normalize(q.a);
+            }
+
+            userAnswers.push({
+                q: q.q,
+                given: given,
+                expected: q.a,
+                isCorrect: correct
+            });
+
+            if (!correct) {
+                showFeedbackModal(q.a);
+            } else {
+                nextQuestion();
+            }
+        };
+
+        function showFeedbackModal(correctAnswer) {
+            els.modalText.innerHTML = `La respuesta correcta era:<br><strong class="text-blue-600 text-xl mt-2 block">${correctAnswer}</strong>`;
+            els.modal.style.display = 'flex';
+            
+            els.modalClose.onclick = () => {
+                els.modal.style.display = 'none';
+                nextQuestion();
+            };
+        }
+
+        function nextQuestion() {
+            if (currentIdx < 29) {
+                currentIdx++;
+                loadQuestion();
+            } else {
+                finishExam();
+            }
+        }
+
+        function normalize(str) {
+            return str.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+        }
+
+        // --- FINALIZAR ---
+        function finishExam() {
+            clearInterval(timerInterval);
+            els.quizScreen.classList.add('hidden');
+            els.resultScreen.classList.remove('hidden');
+
+            const score = userAnswers.filter(a => a.isCorrect).length;
+            document.getElementById('final-score').innerText = `${score} / 30`;
+            
+            const circle = document.getElementById('score-circle');
+            if (score >= 15) {
+                circle.classList.add('border-green-500', 'text-green-600', 'bg-green-50');
+            } else {
+                circle.classList.add('border-red-500', 'text-red-600', 'bg-red-50');
+            }
+
+            document.getElementById('student-name-display').innerText = `Alumno: ${userData.nombre} ${userData.apellido}`;
+
+            // Preparar botón email
+            const subject = encodeURIComponent(`Examen Tema 3 Sociales - ${userData.nombre} ${userData.apellido}`);
+            const body = encodeURIComponent(
+                `Hola,\n\n` +
+                `Soy el alumno/a ${userData.nombre} ${userData.apellido} (${userData.email}).\n` +
+                `He completado el Examen del Tema 3.\n\n` +
+                `MI NOTA: ${score} / 30\n\n` +
+                `ADJUNTO A ESTE CORREO EL INFORME PDF CON LOS DETALLES.\n`
+            );
+            
+            els.emailBtn.onclick = () => {
+                window.location.href = `mailto:victormanuel.guerrero@murciaeduca.es?subject=${subject}&body=${body}`;
+            };
+            
+            els.dlBtn.onclick = generatePDF;
+        }
+
+        // --- GENERACIÓN PDF ---
+        function generatePDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            // Header con color
+            doc.setFillColor(37, 99, 235); // Blue-600
+            doc.rect(0, 0, 210, 45, 'F');
+            
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(22);
+            doc.text("Examen Tema 3 - Sociales 5º", 105, 20, { align: 'center' });
+            doc.setFontSize(14);
+            doc.text("Región de Murcia - Geografía e Instituciones", 105, 30, { align: 'center' });
+
+            // Datos Alumno
+            doc.setTextColor(50, 50, 50);
+            doc.setFontSize(11);
+            doc.text(`Nombre: ${userData.nombre} ${userData.apellido}`, 14, 55);
+            doc.text(`Email: ${userData.email}`, 14, 62);
+            doc.text(`Fecha: ${new Date().toLocaleDateString()}`, 14, 69);
+
+            // Nota Destacada
+            const score = userAnswers.filter(a => a.isCorrect).length;
+            doc.setFontSize(20);
+            doc.setTextColor(score >= 15 ? 0 : 200, score >= 15 ? 128 : 0, 0); // Verde si aprueba, Rojo si no
+            doc.text(`Nota: ${score} / 30`, 160, 60, { align: 'right' });
+
+            // Tabla
+            const tableBody = userAnswers.map((ans, i) => [
+                i + 1,
+                ans.q,
+                ans.given,
+                ans.expected,
+                ans.isCorrect ? "Correcto" : "Incorrecto"
+            ]);
+
+            doc.autoTable({
+                startY: 80,
+                head: [['#', 'Pregunta', 'Tu Respuesta', 'Solución', 'Estado']],
+                body: tableBody,
+                theme: 'grid',
+                headStyles: { fillColor: [37, 99, 235] },
+                styles: { fontSize: 9, cellPadding: 3 },
+                columnStyles: {
+                    0: { cellWidth: 10 },
+                    1: { cellWidth: 70 },
+                    2: { cellWidth: 40 },
+                    3: { cellWidth: 40 },
+                    4: { cellWidth: 25 }
+                },
+                didParseCell: (data) => {
+                    if (data.section === 'body' && data.column.index === 4) {
+                        data.cell.styles.textColor = data.cell.raw === 'Incorrecto' ? [200, 0, 0] : [0, 128, 0];
+                    }
+                }
+            });
+
+            // Pie de página
+            const pageCount = doc.internal.getNumberOfPages();
+            for(let i = 1; i <= pageCount; i++) {
+                doc.setPage(i);
+                doc.setFontSize(8);
+                doc.setTextColor(150);
+                doc.text('Licencia CC BY-SA 4.0 - Generado automáticamente', 105, 290, { align: 'center' });
+            }
+
+            doc.save(`Examen_T3_Sociales_${userData.nombre}_${userData.apellido}.pdf`);
+            
+            // Activar botón email tras descarga
+            els.emailBtn.disabled = false;
+            els.emailBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            alert('PDF Descargado. Recuerda adjuntarlo al correo que se abrirá al pulsar el botón verde.');
+        }
+    </script>
+</body>
+</html>
